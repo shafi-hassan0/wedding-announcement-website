@@ -8,12 +8,18 @@ import { HttpError, json, readBody, siteOrigin } from '../lib/http.js';
 import { currentGuest } from '../lib/session.js';
 import { text } from '../lib/validate.js';
 
-/** GET /api/guestbook — approved notes, plus how many of this guest's own notes are still waiting. */
+/** GET /api/guestbook — approved notes with Shafi's and Phoenix's replies, plus how many of this guest's own notes are still waiting. */
 export function listNotes(req) {
   const guest = currentGuest(req);
   if (!guest) throw new HttpError(401, 'The guestbook opens once you have RSVP’d.');
 
-  const notes = all("SELECT id, name, message, created_at FROM notes WHERE status = 'approved' ORDER BY created_at DESC LIMIT 300");
+  const notes = all("SELECT id, name, message, created_at FROM notes WHERE status = 'approved' ORDER BY created_at DESC LIMIT 300")
+    .map((note) => ({ ...note, replies: [] }));
+  const byId = new Map(notes.map((note) => [note.id, note]));
+  const replies = all(`SELECT r.note_id, r.author, r.message, r.created_at FROM note_replies r
+    JOIN notes n ON n.id = r.note_id WHERE n.status = 'approved' ORDER BY r.created_at`);
+  for (const { note_id: noteId, ...reply } of replies) byId.get(noteId)?.replies.push(reply);
+
   const mine = get("SELECT COUNT(*) AS n FROM notes WHERE rsvp_id = ? AND status = 'pending'", guest.id);
   return json({ notes, pending: mine.n });
 }

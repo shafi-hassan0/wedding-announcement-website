@@ -110,5 +110,23 @@ function noteCard(note) {
   meta.append(name, ` · ${date}`);
 
   card.append(message, meta);
+  for (const reply of note.replies || []) card.append(replyBlock(reply));
   return card;
+}
+
+/** A reply from Shafi or Phoenix, shown under the note it answers. */
+function replyBlock(reply) {
+  const block = document.createElement('div');
+  block.className = 'note-reply';
+
+  const message = document.createElement('p');
+  message.className = 'note-reply-message';
+  message.textContent = reply.message;
+
+  const author = document.createElement('p');
+  author.className = 'note-reply-author';
+  author.textContent = reply.author;
+
+  block.append(message, author);
+  return block;
 }

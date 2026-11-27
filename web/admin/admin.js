@@ -4,6 +4,7 @@
 import { api } from '../shared/api.js';
 import { $, el, when } from './dom.js';
 import { initPosts, renderPosts } from './posts.js';
+import { repliesBlock } from './replies.js';
 
 function show(loggedIn) {
   $('login').hidden = loggedIn;
@@ -102,6 +103,7 @@ function noteCard(note, kind = 'notes') {
   else act('Approve', 'approve', 'btn');
   act('Delete', 'delete', 'btn btn-outline', kind === 'comments' ? 'Delete this comment for good?' : 'Delete this note for good?');
   card.append(actions);
+  if (kind === 'notes') card.append(repliesBlock(note, load));
   return card;
 }
 

@@ -36,6 +36,17 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS notes_status ON notes(status, created_at);
 
+  -- Shafi's and Phoenix's replies to guestbook notes, written on the admin page.
+  -- Shown under the note to every guest who can see the guestbook, once the note is approved.
+  CREATE TABLE IF NOT EXISTS note_replies (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    note_id    INTEGER NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+    author     TEXT    NOT NULL CHECK (author IN ('Shafi', 'Phoenix')),
+    message    TEXT    NOT NULL,
+    created_at TEXT    NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS note_replies_note ON note_replies(note_id, created_at);
+
   -- Updates written by Shafi and Phoenix on the admin page. Anyone can read them.
   CREATE TABLE IF NOT EXISTS posts (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -9,7 +9,7 @@ import { config } from './config.js';
 import { closeDb } from './db.js';
 import { HttpError, checkSameSite, json } from './lib/http.js';
 import { serveStatic } from './lib/static.js';
-import { adminData, adminLogin, adminLogout, deleteContactMessage, deleteRsvp, moderateNote } from './routes/admin.js';
+import { adminData, adminLogin, adminLogout, deleteContactMessage, deleteReply, deleteRsvp, moderateNote } from './routes/admin.js';
 import { sendContactMessage } from './routes/contact.js';
 import { addNote, listNotes } from './routes/guestbook.js';
 import { inviteCode, isInvitationPath, serveInvitations } from './routes/invitations.js';
@@ -49,6 +49,7 @@ const routes = {
 // Admin routes that act on one item: POST /api/admin/<kind>/<id>
 const itemRoutes = {
   notes: moderateNote,
+  replies: deleteReply,
   rsvps: deleteRsvp,
   contacts: deleteContactMessage,
   invitees: changeInvitee,
