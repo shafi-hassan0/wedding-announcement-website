@@ -42,7 +42,11 @@ export function initRsvp() {
     const attending = data.get('attending');
     if (!data.get('code').trim()) throw fieldError('Please enter the invite code from your invitation.', 'code');
     if (!data.get('name').trim()) throw fieldError('Please enter your full name.', 'name');
-    if (!data.get('contact').trim()) throw fieldError('Please enter a phone number or email.', 'contact');
+    const contact = data.get('contact').trim();
+    if (!contact) throw fieldError('Please enter a phone number or email.', 'contact');
+    if (!contact.includes('@') && (contact.startsWith('+') || contact.replace(/\D/g, '').length !== 10)) {
+      throw fieldError('Please enter a 10-digit phone number, without the country code, or an email.', 'contact');
+    }
     if (!attending) throw fieldError('Please let them know if you can make it.', 'attending');
 
     const coming = attending === 'yes';

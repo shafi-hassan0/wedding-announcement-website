@@ -27,6 +27,18 @@ export function normalizeContact(raw) {
   return digits.length >= 10 && digits.length <= 15 ? digits : null;
 }
 
+/**
+ * For a new RSVP: a phone number must be exactly 10 digits with no country code, so
+ * "(804) 555-0101" is fine but "+1 804 555 0101" is not. Emails pass through.
+ * Signing in stays lenient (normalizeContact), so a returning guest who types the
+ * country code is still found.
+ */
+export function isTenDigitPhoneOrEmail(raw) {
+  const s = raw.trim();
+  if (s.includes('@')) return true;
+  return !s.startsWith('+') && s.replace(/\D/g, '').length === 10;
+}
+
 /** Upper and lower case are treated the same. */
 export function checkInviteCode(code) {
   if (String(code || '').trim().toLowerCase() !== config.inviteCode) {

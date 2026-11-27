@@ -6,7 +6,7 @@ import { notify } from '../lib/email.js';
 import { HttpError, clientIp, json, readBody, siteOrigin } from '../lib/http.js';
 import { rateLimit } from '../lib/rate-limit.js';
 import { clearCookie, currentGuest, publicGuest, sessionCookie } from '../lib/session.js';
-import { checkInviteCode, normalizeContact, text } from '../lib/validate.js';
+import { checkInviteCode, isTenDigitPhoneOrEmail, normalizeContact, text } from '../lib/validate.js';
 
 /** GET /api/me — who the browser's cookie says this is, if anyone. */
 export function me(req) {
@@ -28,6 +28,9 @@ export async function submitRsvp(req) {
   if (name.length < 2) throw new HttpError(400, 'Please enter your full name.', 'name');
 
   const contactRaw = text(body.contact, 120);
+  if (!isTenDigitPhoneOrEmail(contactRaw)) {
+    throw new HttpError(400, 'Please enter a 10-digit phone number, without the country code, or an email.', 'contact');
+  }
   const contactKey = normalizeContact(contactRaw);
   if (!contactKey) throw new HttpError(400, 'Please enter a valid phone number or email.', 'contact');
 
