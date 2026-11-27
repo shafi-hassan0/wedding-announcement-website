@@ -11,14 +11,17 @@ const db = new DatabaseSync(config.dbPath);
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
 db.exec(`
   -- One row per guest (household). "contact" is the normalized phone or email
-  -- and is what a returning guest signs in with.
+  -- and is what a returning guest signs in with. adults, children and babies
+  -- count everyone coming, the guest included (all 0 if they can't make it).
   CREATE TABLE IF NOT EXISTS rsvps (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     name        TEXT    NOT NULL,
     contact     TEXT    NOT NULL UNIQUE,
     contact_raw TEXT    NOT NULL,
     attending   INTEGER NOT NULL,
-    guests      INTEGER NOT NULL DEFAULT 0,
+    adults      INTEGER NOT NULL DEFAULT 0,
+    children    INTEGER NOT NULL DEFAULT 0,
+    babies      INTEGER NOT NULL DEFAULT 0,
     dietary     TEXT    NOT NULL DEFAULT '',
     note        TEXT    NOT NULL DEFAULT '',
     created_at  TEXT    NOT NULL,
@@ -78,7 +81,7 @@ db.exec(`
   );
 
   -- People to send an invitation to, with their mailing address. Admin only:
-  -- nothing on the public site reads this table.
+  -- nothing on the public site reads this table. An empty country means the United States.
   CREATE TABLE IF NOT EXISTS invitees (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     name       TEXT NOT NULL,
@@ -87,6 +90,7 @@ db.exec(`
     city       TEXT NOT NULL DEFAULT '',
     state      TEXT NOT NULL DEFAULT '',
     zip        TEXT NOT NULL DEFAULT '',
+    country    TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
@@ -106,6 +110,28 @@ db.exec(`
   );
   DELETE FROM attempts;
 `);
+
+// RSVPs sent before adults/children/babies existed stored one "guests" number:
+// how many were coming besides the guest. Add the new columns and count those
+// RSVPs as all adults. The old column is left in place so nothing is lost.
+const rsvpColumns = db.prepare('PRAGMA table_info(rsvps)').all().map((column) => column.name);
+if (!rsvpColumns.includes('adults')) {
+  db.exec(`
+    BEGIN;
+    ALTER TABLE rsvps ADD COLUMN adults   INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE rsvps ADD COLUMN children INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE rsvps ADD COLUMN babies   INTEGER NOT NULL DEFAULT 0;
+    UPDATE rsvps SET adults = 1 + guests WHERE attending = 1;
+    COMMIT;
+  `);
+}
+
+// Invitees added before the country field existed are all in the United States,
+// which an empty country already means.
+const inviteeColumns = db.prepare('PRAGMA table_info(invitees)').all().map((column) => column.name);
+if (!inviteeColumns.includes('country')) {
+  db.exec(`ALTER TABLE invitees ADD COLUMN country TEXT NOT NULL DEFAULT ''`);
+}
 
 /** First matching row, or undefined. */
 export const get = (sql, ...params) => db.prepare(sql).get(...params);
